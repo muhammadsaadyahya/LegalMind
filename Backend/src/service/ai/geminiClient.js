@@ -77,7 +77,7 @@ export const getEmbedding = async (text) => {
     const response = await ai.models.embedContent({
       model: "gemini-embedding-001",
       contents: text,
-      taskType: "RETRIEVAL_DOCUMENT",
+      config: { taskType: "RETRIEVAL_DOCUMENT" },
     });
     return response.embeddings;
   } catch (err) {
@@ -90,7 +90,7 @@ export const queryEmbedding = async (text) => {
     const response = await ai.models.embedContent({
       model: "gemini-embedding-001",
       contents: text,
-      taskType: "RETRIEVAL_QUERY",
+      config: { taskType: "RETRIEVAL_QUERY" },
     });
     return response.embeddings;
   } catch (err) {

@@ -13,6 +13,23 @@ import { dirname } from "path";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+// Fields a user may change on their own profile via PUT /:id.
+// role, password, isVerified, lastLogin, notifications are never editable here.
+const PROFILE_FIELDS = ["fullName", "email", "phone", "gender", "bio", "location"];
+// Admins may additionally change these on any user
+const ADMIN_ONLY_FIELDS = ["role", "isVerified"];
+
+// What other users may see about someone (no email, login times, notifications)
+const PUBLIC_FIELDS = ["_id", "fullName", "role", "avatar", "bio"];
+
+const pickFields = (source, fields) => {
+  const data = {};
+  for (const field of fields) {
+    if (source?.[field] !== undefined) data[field] = source[field];
+  }
+  return data;
+};
+
 export const getAllUsers = async (req, res) => {
   try {
     const users = await getAllUsersService();
@@ -26,7 +43,13 @@ export const getUserById = async (req, res) => {
   try {
     const user = await getUserByIdService(req.params.id);
     if (!user) return res.status(404).json({ msg: "User not found" });
-    res.json(user);
+
+    // Full profile only for the user themself or an admin
+    const isAdmin = req.user.role === "admin";
+    const isOwner = req.user.id === req.params.id;
+    if (isAdmin || isOwner) return res.json(user);
+
+    res.json(pickFields(user.toObject(), PUBLIC_FIELDS));
   } catch (error) {
     res.status(500).json({ msg: error.message });
   }
@@ -40,7 +63,14 @@ export const updateUser = async (req, res) => {
     return res.status(403).json({ msg: "Access denied" });
   }
   try {
-    const user = await updateUserService(req.params.id, req.body);
+    const allowed = isAdmin
+      ? [...PROFILE_FIELDS, ...ADMIN_ONLY_FIELDS]
+      : PROFILE_FIELDS;
+    const data = pickFields(req.body, allowed);
+    if (data.role !== undefined && !["client", "lawyer", "admin"].includes(data.role)) {
+      return res.status(400).json({ msg: "Invalid role." });
+    }
+    const user = await updateUserService(req.params.id, data);
     res.json(user);
   } catch (error) {
     res.status(500).json({ msg: error.message });

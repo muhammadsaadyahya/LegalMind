@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Case from "../models/Case.js";
+import Chat from "../models/Chat.js";
 
 // CREATE
 export const createCaseService = async (caseData) => {
@@ -64,11 +65,20 @@ export const getMyCasesService = async (user) => {
 
 // ASSIGN LAWYER
 export const assignLawyerService = async (caseId, lawyerId) => {
-  return await Case.findByIdAndUpdate(
+  const updatedCase = await Case.findByIdAndUpdate(
     caseId,
     { lawyerId },
     { new: true }
-  ).populate("clientId lawyerId documents");
+  );
+  if (!updatedCase) return null;
+
+  // Keep the case chat's participants in sync with the assigned lawyer
+  await Chat.updateOne(
+    { caseId: updatedCase._id },
+    { $set: { participants: [updatedCase.clientId, updatedCase.lawyerId] } }
+  );
+
+  return await updatedCase.populate("clientId lawyerId documents");
 };
 
 // LOG ACTIVITY

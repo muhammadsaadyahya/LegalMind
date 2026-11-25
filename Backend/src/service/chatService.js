@@ -42,9 +42,8 @@ export async function sendMessage({ caseId, userId, messageText }) {
     throw new Error("Chat not found");
   }
 
-  if (!chat.participants.some((p) => p.toString() === userId.toString())) {
-    throw new Error("Unauthorized");
-  }
+  // Access is checked by the caller (canAccessCase in socket/chatHandlers.js),
+  // which also covers admins and lawyers assigned after the chat was created.
 
   const newMessage = {
     senderId: userId,
@@ -54,7 +53,8 @@ export async function sendMessage({ caseId, userId, messageText }) {
   chat.messages.push(newMessage);
   await chat.save();
 
-  return newMessage;
+  // Return the saved subdocument so clients get _id, sentAt and isSeen
+  return chat.messages[chat.messages.length - 1];
 }
 
 export async function markSeen(caseId) {

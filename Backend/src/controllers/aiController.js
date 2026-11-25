@@ -9,6 +9,7 @@ import { generateAnswer } from "../service/ai/ragAnswerService.js";
 import mongoose from "mongoose";
 import Document from "../models/Document.js";
 import { extractText, extractTextBuffer } from "../utils/extractText.js";
+import { getAccessibleDocument } from "../utils/caseAccess.js";
 const ASSISTANT_SENDER_ID = new mongoose.Types.ObjectId(
   "64f3e6a1f1e7c42f5a123456"
 );
@@ -105,7 +106,8 @@ export const summarizeController = async (req, res) => {
     if (!id) {
       return res.status(400).json({ error: "File is required" });
     }
-    const document = await Document.findById(id);
+    const document = await getAccessibleDocument(req.user, id);
+    if (!document) return res.status(404).json({ error: "Document not found" });
     const filePath = document.filePath;
 
     const extractedText = await extractText(filePath);
@@ -177,6 +179,9 @@ export async function ragQueryHandler(req, res) {
 
     if (!question || !docId)
       return res.status(400).json({ error: "Question and docId are required" });
+
+    const document = await getAccessibleDocument(req.user, docId);
+    if (!document) return res.status(404).json({ error: "Document not found" });
 
     const contexts = await queryDocuments(question, docId);
 

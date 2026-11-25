@@ -11,7 +11,11 @@ export async function generateAnswer(question, contexts) {
   const prompt = `
 You are a helpful legal assistant.
 
-Use the following document excerpts to answer the question.
+Answer the question using ONLY the document excerpts below. Do not use outside
+knowledge or make assumptions beyond what the excerpts say.
+
+If the answer is not contained in the excerpts, say clearly that the document
+does not contain that information. Do not guess.
 
 Context:
 ${contextText}
@@ -19,7 +23,7 @@ ${contextText}
 Question:
 ${question}
 
-Answer concisely and clearly, citing relevant context if applicable.
+Answer concisely and clearly, citing the relevant excerpts.
   `;
 
   const response = await ai.models.generateContent({

@@ -9,6 +9,11 @@ export const register = async (req, res) => {
   try {
     const { fullName, email, password, role, bio } = req.body;
 
+    // Public sign-up may only create clients or lawyers, never admins
+    if (role !== undefined && !["client", "lawyer"].includes(role)) {
+      return res.status(400).json({ msg: "Invalid role." });
+    }
+
     if (
       (role === "lawyer" || role === "admin") &&
       (!bio || bio.trim() === "")

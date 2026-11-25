@@ -10,7 +10,8 @@ import { auth, authorizeRoles } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/", auth, createNotificationController);
+// Sending a notification to an arbitrary userId is admin only (prevents spoofing)
+router.post("/", auth, authorizeRoles("admin"), createNotificationController);
 
 router.get("/", auth, getUserNotificationsController);
 

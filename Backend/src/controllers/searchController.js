@@ -3,6 +3,7 @@ import Case from "../models/Case.js";
 import User from "../models/User.js";
 import Document from "../models/Document.js";
 import Blog from "../models/Blog.js";
+import { getAccessibleCase } from "../utils/caseAccess.js";
 
 const getTextSearchCondition = (query) => {
   if (query && query.trim() !== "") {
@@ -35,9 +36,9 @@ export const searchCases = async (req, res) => {
 
     // Role based filtering
     if (userRole === "client")
-      filters.clientId = mongoose.Types.ObjectId(userId);
+      filters.clientId = new mongoose.Types.ObjectId(userId);
     else if (userRole === "lawyer")
-      filters.lawyerId = mongoose.Types.ObjectId(userId);
+      filters.lawyerId = new mongoose.Types.ObjectId(userId);
 
     if (status) filters.status = status;
     if (priority) filters.priority = priority;
@@ -64,7 +65,10 @@ export const searchCases = async (req, res) => {
       { $limit: parseInt(lim) },
       {
         $project: {
-          score: { $meta: "textScore" },
+          // textScore only exists when the match uses $text
+          ...(Object.keys(textSearch).length > 0 && {
+            score: { $meta: "textScore" },
+          }),
           title: 1,
           description: 1,
           status: 1,
@@ -194,11 +198,20 @@ export const searchDocuments = async (req, res) => {
     // Clients can only see documents from their cases
     // Lawyers can see docs from cases assigned to them
     // Admin can see all documents
-    if (userRole === "client") {
-      filters["caseId"] = mongoose.Types.ObjectId(caseId); // caseId must be provided by client
-      // Additional check on backend could be added here to ensure case belongs to user
-    } else if (userRole === "lawyer") {
-      filters["caseId"] = mongoose.Types.ObjectId(caseId); // same as above, with possible extra check
+    if (userRole === "client" || userRole === "lawyer") {
+      if (caseId) {
+        // A specific case was requested: it must be one the user can access
+        const caseItem = await getAccessibleCase(req.user, caseId);
+        if (!caseItem) return res.status(404).json({ message: "Case not found" });
+        filters["caseId"] = caseItem._id;
+      } else {
+        // Otherwise limit the search to all of the user's own cases
+        const ownerField = userRole === "client" ? "clientId" : "lawyerId";
+        const myCaseIds = await Case.find({
+          [ownerField]: new mongoose.Types.ObjectId(userId),
+        }).distinct("_id");
+        filters["caseId"] = { $in: myCaseIds };
+      }
     } else if (userRole !== "admin") {
       return res.status(403).json({ message: "Unauthorized" });
     }

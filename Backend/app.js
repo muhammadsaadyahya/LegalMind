@@ -16,6 +16,7 @@ import http from "http";
 import { Server } from "socket.io";
 import chatHandlers from "./src/socket/chatHandlers.js";
 import cors from "cors";
+import jwt from "jsonwebtoken";
 
 connectDB();
 
@@ -46,6 +47,19 @@ app.use("/api/chats", chatRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/cashFlow", cashFlowRoutes);
+
+// Authenticate every socket with the same JWT used for the REST API
+io.use((socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) return next(new Error("Not authorized"));
+
+  try {
+    socket.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    next(new Error("Token invalid or expired"));
+  }
+});
 
 io.on("connection", (socket) => {
   console.log("User connected: ", socket.id);

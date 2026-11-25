@@ -1,11 +1,11 @@
-import { getEmbedding } from "./geminiClient.js";
+import { queryEmbedding } from "./geminiClient.js";
 import { pineconeIndex } from "../../config/pineconeClient.js";
 
 export async function queryDocuments(query, docId, topK = 5) {
-  const [queryEmbedding] = await getEmbedding([query]);
+  const [questionEmbedding] = await queryEmbedding([query]);
 
   const queryResponse = await pineconeIndex.query({
-    vector: queryEmbedding.values,
+    vector: questionEmbedding.values,
     topK,
     includeMetadata: true,
     filter: {

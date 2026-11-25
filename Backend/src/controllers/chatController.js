@@ -4,10 +4,13 @@ import {
   //   sendMessage,
   //   markSeen,
 } from "../service/chatService.js";
+import { getAccessibleCase } from "../utils/caseAccess.js";
 
 export const getChatByCase = async (req, res) => {
   try {
     const caseId = req.params.id;
+    const caseItem = await getAccessibleCase(req.user, caseId);
+    if (!caseItem) return res.status(404).json({ message: "Case not found" });
     const chat = await getChat(caseId);
     res.json(chat || {});
   } catch (error) {

@@ -5,8 +5,18 @@ export const createDocument = async (data) => {
   return await Document.create(data);
 };
 
-export const getDocumentsByLawyerService = async (lawyerId) => {
-  const lawyerObjectId = new mongoose.Types.ObjectId(lawyerId);
+// Documents of every case the user can access (admin: all cases)
+export const getDocumentsForUserService = async (user) => {
+  const userObjectId = new mongoose.Types.ObjectId(user.id);
+  const caseFilter =
+    user.role === "admin"
+      ? {}
+      : {
+          $or: [
+            { "caseData.clientId": userObjectId },
+            { "caseData.lawyerId": userObjectId },
+          ],
+        };
 
   const documents = await Document.aggregate([
     {
@@ -19,7 +29,7 @@ export const getDocumentsByLawyerService = async (lawyerId) => {
     },
     { $unwind: "$caseData" },
 
-    { $match: { "caseData.lawyerId": lawyerObjectId } },
+    { $match: caseFilter },
 
     {
       $lookup: {

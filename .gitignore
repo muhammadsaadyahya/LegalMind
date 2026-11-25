@@ -58,3 +58,7 @@ demo/out/
 demo/node_modules/
 demo/
 /package.json
+
+# User uploads (keep the folders, never the files)
+Backend/src/uploads/*/*
+!Backend/src/uploads/*/.gitkeep

@@ -8,10 +8,12 @@ import {
   deleteDocument,
   generateSummary,
 } from "../features/documentsSlice";
+import { useBreakpoint } from "../hooks/useWindowWidth";
 
 export function DocumentsPage() {
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [filter, setFilter] = useState("all");
+  const { isMobile, isTablet } = useBreakpoint();
   const documents = useSelector((state) => state.documents.items);
   const summaries = useSelector((state) => state.documents.summary);
   const loadingSummary = useSelector((state) => state.documents.loadingSummary);
@@ -209,13 +211,31 @@ export function DocumentsPage() {
 
   const types = ["all", "pdf", "docx", "txt", "doc"];
 
+  // On phones show the list, or the selected document's details, not both
+  const showList = !isMobile || !selectedDoc;
+  const showDetails = !isMobile || !!selectedDoc;
+
   return (
     <div style={styles.pageWrapper}>
-      <div style={styles.container}>
-        <h1 style={styles.title}>Documents</h1>
+      <div
+        style={{
+          ...styles.container,
+          ...(isMobile && styles.containerMobile),
+        }}
+      >
+        <h1 style={{ ...styles.title, ...(isMobile && styles.titleMobile) }}>
+          Documents
+        </h1>
 
-        <div style={styles.content}>
+        <div
+          style={{
+            ...styles.content,
+            ...(isTablet && styles.contentTablet),
+            ...(isMobile && styles.contentMobile),
+          }}
+        >
           {/* Documents List */}
+          {showList && (
           <div style={styles.listPanel}>
             <div style={styles.filterSection}>
               <label style={styles.filterLabel}>Filter by Type</label>
@@ -241,7 +261,12 @@ export function DocumentsPage() {
               </h2>
             </div>
 
-            <div style={styles.documentsList}>
+            <div
+              style={{
+                ...styles.documentsList,
+                ...(isMobile && styles.documentsListMobile),
+              }}
+            >
               {filteredDocs.map((doc) => (
                 <div
                   key={doc._id}
@@ -250,7 +275,7 @@ export function DocumentsPage() {
                   }}
                   style={{
                     ...styles.documentItem,
-                    ...(selectedDoc?.id === doc._id &&
+                    ...(selectedDoc?._id === doc._id &&
                       styles.documentItemActive),
                   }}
                 >
@@ -271,12 +296,33 @@ export function DocumentsPage() {
               ))}
             </div>
           </div>
+          )}
 
           {/* Document Details */}
-          <div style={styles.detailsPanel}>
+          {showDetails && (
+          <div
+            style={{
+              ...styles.detailsPanel,
+              ...(isMobile && styles.detailsPanelMobile),
+            }}
+          >
             {selectedDoc ? (
               <div>
-                <div style={styles.documentPreview}>
+                {isMobile && (
+                  <button
+                    style={styles.backButton}
+                    onClick={() => setSelectedDoc(null)}
+                    aria-label="Back to documents"
+                  >
+                    ← Back to documents
+                  </button>
+                )}
+                <div
+                  style={{
+                    ...styles.documentPreview,
+                    ...(isMobile && styles.documentPreviewMobile),
+                  }}
+                >
                   <div style={styles.previewIcon}>
                     {selectedDoc.type === "txt"
                       ? "📄"
@@ -349,7 +395,12 @@ export function DocumentsPage() {
                     <label style={styles.detailLabel}>
                       AI Document Summary
                     </label>
-                    <div style={styles.summaryButtons}>
+                    <div
+                      style={{
+                        ...styles.summaryButtons,
+                        ...(isMobile && styles.summaryButtonsMobile),
+                      }}
+                    >
                       <button
                         onClick={handleGenerateSummary}
                         disabled={isGenerating}
@@ -390,6 +441,7 @@ export function DocumentsPage() {
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>
@@ -409,6 +461,9 @@ const styles = {
     maxWidth: "1400px",
     margin: "0 auto",
   },
+  containerMobile: {
+    padding: "0 12px",
+  },
   title: {
     fontSize: "32px",
     fontWeight: "800",
@@ -417,10 +472,22 @@ const styles = {
     display: "flex",
     alignItems: "center",
   },
+  titleMobile: {
+    fontSize: "22px",
+    margin: "0 0 12px 0",
+  },
   content: {
     display: "grid",
-    gridTemplateColumns: "350px 1fr",
+    gridTemplateColumns: "350px minmax(0, 1fr)",
     gap: "24px",
+  },
+  contentTablet: {
+    gridTemplateColumns: "260px minmax(0, 1fr)",
+    gap: "16px",
+  },
+  contentMobile: {
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gap: "12px",
   },
   listPanel: {
     background: "rgba(255, 255, 255, 0.05)",
@@ -483,6 +550,10 @@ const styles = {
     overflowY: "auto",
     maxHeight: "600px",
   },
+  documentsListMobile: {
+    // let the page scroll on phones instead of a small inner scroll box
+    maxHeight: "none",
+  },
   documentItem: {
     display: "flex",
     gap: "12px",
@@ -500,11 +571,13 @@ const styles = {
   },
   documentInfo: {
     flex: 1,
+    minWidth: 0,
   },
   documentName: {
     fontSize: "14px",
     fontWeight: "700",
     color: "white",
+    overflowWrap: "anywhere",
   },
   documentMeta: {
     fontSize: "12px",
@@ -521,6 +594,22 @@ const styles = {
     maxHeight: "calc(100vh - 150px)",
     overflowY: "auto",
     boxShadow: "0 15px 35px rgba(0, 0, 0, 0.3)",
+  },
+  detailsPanelMobile: {
+    padding: "16px",
+    borderRadius: "16px",
+    maxHeight: "none",
+  },
+  backButton: {
+    marginBottom: "16px",
+    padding: "8px 12px",
+    background: "rgba(255, 255, 255, 0.08)",
+    color: "white",
+    border: "1px solid rgba(255, 255, 255, 0.15)",
+    borderRadius: "10px",
+    fontSize: "13px",
+    fontWeight: "600",
+    cursor: "pointer",
   },
   noSelection: {
     textAlign: "center",
@@ -548,6 +637,10 @@ const styles = {
     marginBottom: "24px",
     border: "1px solid rgba(255, 255, 255, 0.1)",
   },
+  documentPreviewMobile: {
+    padding: "24px 16px",
+    marginBottom: "16px",
+  },
   previewIcon: {
     fontSize: "56px",
     marginBottom: "16px",
@@ -556,10 +649,12 @@ const styles = {
     fontSize: "18px",
     fontWeight: "700",
     color: "white",
+    overflowWrap: "anywhere",
   },
   detailsGrid: {
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    // 2 columns when there is room, 1 column on narrow phones
+    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
     gap: "12px",
     marginBottom: "24px",
   },
@@ -583,6 +678,7 @@ const styles = {
     fontSize: "15px",
     color: "white",
     fontWeight: "600",
+    overflowWrap: "anywhere",
   },
   caseSection: {
     marginBottom: "24px",
@@ -614,6 +710,7 @@ const styles = {
   },
   actionsSection: {
     display: "flex",
+    flexWrap: "wrap",
     gap: "12px",
     marginBottom: "24px",
   },
@@ -647,7 +744,11 @@ const styles = {
   },
   summaryButtons: {
     display: "flex",
+    flexWrap: "wrap",
     gap: "10px",
+  },
+  summaryButtonsMobile: {
+    width: "100%",
   },
   summaryButton: {
     padding: "10px 18px",

@@ -7,10 +7,14 @@ import {
   fetchChatMessages,
 } from "../features/chatSlice";
 import { fetchCases } from "./../features/casesSlice";
+import { useBreakpoint } from "../hooks/useWindowWidth";
 
 export function ChatPage() {
   const [text, setText] = useState("");
   const [selectedCaseId, setSelectedCaseId] = useState(null);
+  // On phones only one panel is visible: the conversation list or the chat
+  const [showListOnMobile, setShowListOnMobile] = useState(true);
+  const { isMobile, isTablet } = useBreakpoint();
   const socketRef = useRef(null);
   const previousCaseIdRef = useRef(null);
   const messages = useSelector((state) => state.chat.messages);
@@ -92,12 +96,29 @@ export function ChatPage() {
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId);
 
-  return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>Messaging</h1>
+  const showSidebar = !isMobile || showListOnMobile;
+  const showChat = !isMobile || !showListOnMobile;
 
-      <div style={styles.content}>
+  return (
+    <div
+      style={{
+        ...styles.container,
+        ...(isMobile && styles.containerMobile),
+      }}
+    >
+      <h1 style={{ ...styles.title, ...(isMobile && styles.titleMobile) }}>
+        Messaging
+      </h1>
+
+      <div
+        style={{
+          ...styles.content,
+          ...(isTablet && styles.contentTablet),
+          ...(isMobile && styles.contentMobile),
+        }}
+      >
         {/* Cases Sidebar */}
+        {showSidebar && (
         <div style={styles.sidebar}>
           <h3 style={styles.sidebarTitle}>Conversations</h3>
           <div style={styles.casesList}>
@@ -106,7 +127,10 @@ export function ChatPage() {
               return (
                 <div
                   key={caseId}
-                  onClick={() => setSelectedCaseId(caseId)}
+                  onClick={() => {
+                    setSelectedCaseId(caseId);
+                    setShowListOnMobile(false);
+                  }}
                   style={{
                     ...styles.caseItem,
                     ...(selectedCaseId === caseId && styles.caseItemActive),
@@ -121,13 +145,29 @@ export function ChatPage() {
             })}
           </div>
         </div>
+        )}
 
         {/* Chat Area */}
+        {showChat && (
         <div style={styles.chatArea}>
           {selectedCase && (
             <>
-              <div style={styles.chatHeader}>
-                <div>
+              <div
+                style={{
+                  ...styles.chatHeader,
+                  ...(isMobile && styles.chatHeaderMobile),
+                }}
+              >
+                {isMobile && (
+                  <button
+                    style={styles.backButton}
+                    onClick={() => setShowListOnMobile(true)}
+                    aria-label="Back to conversations"
+                  >
+                    ← Back
+                  </button>
+                )}
+                <div style={styles.chatHeaderText}>
                   <h2 style={styles.chatTitle}>{selectedCase.title}</h2>
                   <p style={styles.chatSubtitle}>
                     {selectedCase.clientId.fullName}
@@ -135,7 +175,12 @@ export function ChatPage() {
                 </div>
               </div>
 
-              <div style={styles.messagesContainer}>
+              <div
+                style={{
+                  ...styles.messagesContainer,
+                  ...(isMobile && styles.messagesContainerMobile),
+                }}
+              >
                 {messages.map((m, index) => {
                   // Find sender from participants
                   const senderId =
@@ -154,6 +199,7 @@ export function ChatPage() {
                       key={m._id || m.id || index}
                       style={{
                         ...styles.message,
+                        ...(isMobile && styles.messageMobile),
                         ...(isOwnMessage
                           ? styles.messageOwn
                           : styles.messageOther),
@@ -171,22 +217,41 @@ export function ChatPage() {
                 })}
               </div>
 
-              <div style={styles.composer}>
+              <div
+                style={{
+                  ...styles.composer,
+                  ...(isMobile && styles.composerMobile),
+                }}
+              >
                 <textarea
-                  style={styles.input}
+                  style={{
+                    ...styles.input,
+                    ...(isMobile && styles.inputMobile),
+                  }}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyPress={handleKeyPress}
-                  placeholder="Type a message... (Shift+Enter for new line)"
-                  rows={3}
+                  placeholder={
+                    isMobile
+                      ? "Type a message..."
+                      : "Type a message... (Shift+Enter for new line)"
+                  }
+                  rows={isMobile ? 1 : 3}
                 />
-                <button style={styles.sendButton} onClick={handleSend}>
-                  Send Message
+                <button
+                  style={{
+                    ...styles.sendButton,
+                    ...(isMobile && styles.sendButtonMobile),
+                  }}
+                  onClick={handleSend}
+                >
+                  {isMobile ? "Send" : "Send Message"}
                 </button>
               </div>
             </>
           )}
         </div>
+        )}
       </div>
     </div>
   );
@@ -200,6 +265,10 @@ const styles = {
     background:
       "linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)",
     minHeight: "100vh",
+    boxSizing: "border-box",
+  },
+  containerMobile: {
+    padding: "12px",
   },
   title: {
     fontSize: "32px",
@@ -207,13 +276,27 @@ const styles = {
     color: "white",
     margin: "0 0 24px 0",
   },
+  titleMobile: {
+    fontSize: "22px",
+    margin: "0 0 12px 0",
+  },
   content: {
     display: "grid",
-    gridTemplateColumns: "300px 1fr",
+    gridTemplateColumns: "300px minmax(0, 1fr)",
     gap: "24px",
     height: "calc(100vh - 150px)",
     maxWidth: "1600px",
     margin: "0 auto",
+  },
+  contentTablet: {
+    gridTemplateColumns: "230px minmax(0, 1fr)",
+    gap: "16px",
+  },
+  contentMobile: {
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gap: "12px",
+    // dvh tracks the visible area on mobile browsers (address bar, keyboard)
+    height: "calc(100dvh - 110px)",
   },
   sidebar: {
     background: "rgba(255, 255, 255, 0.05)",
@@ -240,6 +323,8 @@ const styles = {
     flexDirection: "column",
     gap: "8px",
     overflowY: "auto",
+    flex: 1,
+    minHeight: 0,
   },
   caseItem: {
     padding: "12px 14px",
@@ -273,12 +358,35 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     height: "100%",
+    minHeight: 0,
+    overflow: "hidden",
     boxShadow: "0 15px 35px rgba(0, 0, 0, 0.3)",
   },
   chatHeader: {
     padding: "20px 24px",
     borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
     background: "rgba(102, 126, 234, 0.1)",
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+  },
+  chatHeaderMobile: {
+    padding: "12px 14px",
+  },
+  chatHeaderText: {
+    minWidth: 0,
+    overflow: "hidden",
+  },
+  backButton: {
+    flexShrink: 0,
+    padding: "8px 12px",
+    background: "rgba(255, 255, 255, 0.08)",
+    color: "white",
+    border: "1px solid rgba(255, 255, 255, 0.15)",
+    borderRadius: "10px",
+    fontSize: "13px",
+    fontWeight: "600",
+    cursor: "pointer",
   },
   chatTitle: {
     fontSize: "18px",
@@ -300,10 +408,19 @@ const styles = {
     gap: "14px",
     background: "rgba(0, 0, 0, 0.2)",
   },
+  messagesContainerMobile: {
+    padding: "12px",
+    gap: "10px",
+  },
   message: {
     padding: "12px 16px",
     borderRadius: "12px",
     maxWidth: "70%",
+    overflowWrap: "anywhere",
+  },
+  messageMobile: {
+    maxWidth: "85%",
+    padding: "10px 12px",
   },
   messageOwn: {
     background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
@@ -344,6 +461,27 @@ const styles = {
     gap: "14px",
     flexDirection: "column",
     background: "rgba(102, 126, 234, 0.05)",
+  },
+  composerMobile: {
+    padding: "10px 12px",
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: "8px",
+  },
+  inputMobile: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: "44px",
+    maxHeight: "120px",
+    padding: "11px 12px",
+    // 16px stops iOS Safari from zooming in when the input is focused
+    fontSize: "16px",
+    resize: "vertical",
+  },
+  sendButtonMobile: {
+    flexShrink: 0,
+    padding: "0 16px",
+    height: "44px",
   },
   input: {
     padding: "14px 16px",

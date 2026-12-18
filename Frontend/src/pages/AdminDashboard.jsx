@@ -177,7 +177,6 @@ export function AdminDashboard() {
                     <th>Client</th>
                     <th>Lawyer</th>
                     <th>Status</th>
-                    <th>Amount</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -196,7 +195,6 @@ export function AdminDashboard() {
                           {c.status}
                         </span>
                       </td>
-                      <td>{c.amount || "N/A"}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -9,6 +9,7 @@ import {
   generateSummary,
 } from "../features/documentsSlice";
 import { useBreakpoint } from "../hooks/useWindowWidth";
+import { MarkdownText } from "../components/MarkdownText";
 
 export function DocumentsPage() {
   const [selectedDoc, setSelectedDoc] = useState(null);
@@ -426,7 +427,7 @@ export function DocumentsPage() {
                   </div>
                   {summary && (
                     <div style={styles.summaryContent}>
-                      <pre style={styles.summaryText}>{summary}</pre>
+                      <MarkdownText text={summary} style={styles.summaryText} />
                     </div>
                   )}
                 </div>

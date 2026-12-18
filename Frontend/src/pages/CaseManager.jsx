@@ -16,7 +16,6 @@ import {
   FiBriefcase,
   FiUser,
   FiCalendar,
-  FiDollarSign,
   FiTag,
   FiClock,
   FiCheckCircle,
@@ -327,15 +326,6 @@ export function CaseManager() {
                           </div>
                         </div>
                       </Col>
-                      <Col md={6}>
-                        <div style={styles.detailItem}>
-                          <FiDollarSign style={styles.detailIcon} />
-                          <div>
-                            <label style={styles.detailLabel}>Amount</label>
-                            <div style={styles.detailValue}>{"$100000"}</div>
-                          </div>
-                        </div>
-                      </Col>
                     </Row>
 
                     <div style={styles.descriptionSection}>
@@ -343,21 +333,6 @@ export function CaseManager() {
                       <p style={styles.descriptionText}>
                         {selectedCase.description}
                       </p>
-                    </div>
-
-                    <div style={styles.progressSection}>
-                      <div style={styles.progressHeader}>
-                        <label style={styles.sectionLabel}>Progress</label>
-                        <span style={styles.progressPercent}>{25}%</span>
-                      </div>
-                      <div style={styles.progressBarWrapper}>
-                        <div
-                          style={{
-                            ...styles.progressFill,
-                            width: `${25}%`,
-                          }}
-                        />
-                      </div>
                     </div>
 
                     <div style={styles.tagsSection}>
@@ -490,7 +465,7 @@ export function CaseManager() {
                           color: "rgba(255,255,255,0.5)",
                         }}
                       >
-                        {selectedLawyer.specialization}
+                        {selectedLawyer.specialization || selectedLawyer.bio}
                       </div>
                     </div>
                   </div>
@@ -679,7 +654,7 @@ export function CaseManager() {
           <div style={styles.lawyerList}>
             {lawyers.map((lawyer) => (
               <motion.div
-                key={lawyer.id}
+                key={lawyer._id || lawyer.id}
                 whileHover={{ scale: 1.02, x: 5 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => {
@@ -689,24 +664,28 @@ export function CaseManager() {
                 style={{
                   ...styles.lawyerCard,
                   border:
-                    selectedLawyer?.id === lawyer.id
+                    selectedLawyer && selectedLawyer._id === lawyer._id
                       ? "2px solid #667eea"
                       : "1px solid rgba(255,255,255,0.1)",
                 }}
               >
                 <div style={styles.lawyerAvatar}>{"👩‍⚖️"}</div>
                 <div style={styles.lawyerInfo}>
-                  <div style={styles.lawyerName}>{lawyer.name}</div>
+                  <div style={styles.lawyerName}>
+                    {lawyer.fullName || lawyer.name}
+                  </div>
                   <div style={styles.lawyerSpecialization}>
-                    {lawyer.specialization}
+                    {lawyer.specialization || lawyer.bio}
                   </div>
                   <div style={styles.lawyerEmail}>{lawyer.email}</div>
                 </div>
-                <div style={styles.lawyerCaseCount}>
-                  <Badge bg="primary" style={{ fontSize: "11px" }}>
-                    {lawyer.caseCount} cases
-                  </Badge>
-                </div>
+                {lawyer.caseCount !== undefined && (
+                  <div style={styles.lawyerCaseCount}>
+                    <Badge bg="primary" style={{ fontSize: "11px" }}>
+                      {lawyer.caseCount} cases
+                    </Badge>
+                  </div>
+                )}
               </motion.div>
             ))}
           </div>

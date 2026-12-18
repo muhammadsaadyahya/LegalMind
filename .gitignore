@@ -57,6 +57,7 @@ frontend/.cache/
 demo/out/
 demo/node_modules/
 demo/
+demo-old/
 /package.json
 
 # User uploads (keep the folders, never the files)

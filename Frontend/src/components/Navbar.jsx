@@ -333,7 +333,9 @@ export function Navbar({ onNavigation, currentPage }) {
                     )}
                   </div>
                   <div style={styles.userInfo}>
-                    <span style={styles.userName}>{currentUser?.name}</span>
+                    <span style={styles.userName}>
+                      {currentUser?.fullName || currentUser?.name}
+                    </span>
                     <span style={styles.userRole}>{currentUser?.role}</span>
                   </div>
                 </motion.div>
@@ -361,7 +363,9 @@ export function Navbar({ onNavigation, currentPage }) {
                     )}
                   </div>
                   <div>
-                    <div style={styles.dropdownName}>{currentUser?.name}</div>
+                    <div style={styles.dropdownName}>
+                      {currentUser?.fullName || currentUser?.name}
+                    </div>
                     <div style={styles.dropdownEmail}>{currentUser?.email}</div>
                   </div>
                 </div>

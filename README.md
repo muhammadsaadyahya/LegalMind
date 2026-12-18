@@ -26,10 +26,10 @@ The application solves the problem of fragmented legal workflows by combining se
 ---
 ## 🎥 Project Demo
 
-A 2-minute narrated walkthrough: a client opens a case and uploads a lease, then the lawyer chats in real time, summarizes the document with AI, runs a RAG search, asks the AI assistant and predicts the case outcome.
+A 2-minute narrated walkthrough: a client opens a case and uploads a lease, then the lawyer summarizes it with AI, asks it questions with RAG search, chats with the client in real time, and tries the AI assistant and case predictor. It ends with the admin view.
 
 
-https://github.com/user-attachments/assets/805da9a2-72ad-4799-b285-a826d9d64da0
+https://github.com/user-attachments/assets/96fac17b-6798-4790-ab84-e5355b8563f1
 
 ---
 

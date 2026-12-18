@@ -28,6 +28,7 @@ import {
   loadChatHistory,
   clearChatHistory,
 } from "../features/aiAssistantSlice";
+import { MarkdownText } from "../components/MarkdownText";
 
 export function AIAssistant() {
   const dispatch = useDispatch();
@@ -182,24 +183,7 @@ export function AIAssistant() {
                             }}
                           >
                             <div style={styles.messageContent}>
-                              {message.content.split("\n").map((line, i) => (
-                                <React.Fragment key={i}>
-                                  {line.startsWith("**") &&
-                                  line.endsWith("**") ? (
-                                    <strong>{line.replace(/\*\*/g, "")}</strong>
-                                  ) : line.startsWith("- ") ? (
-                                    <div style={styles.listItem}>
-                                      • {line.substring(2)}
-                                    </div>
-                                  ) : (
-                                    line
-                                  )}
-                                  {i <
-                                    message.content.split("\n").length - 1 && (
-                                    <br />
-                                  )}
-                                </React.Fragment>
-                              ))}
+                              <MarkdownText text={message.content} />
                             </div>
                             <div style={styles.messageTime}>
                               <FiClock size={12} className="me-1" />

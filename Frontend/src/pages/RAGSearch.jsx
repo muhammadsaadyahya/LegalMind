@@ -11,6 +11,7 @@ import {
 } from "react-icons/fi";
 import { mockRAGResults, mockSummaries } from "../mockData";
 import { fetchDocuments } from "../features/documentsSlice";
+import { MarkdownText } from "../components/MarkdownText";
 import axios from "axios";
 
 export function RAGSearch() {
@@ -18,6 +19,7 @@ export function RAGSearch() {
   const [results, setResults] = useState([]);
   const [selectedResult, setSelectedResult] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState(null);
 
   const dispatch = useDispatch();
@@ -111,6 +113,7 @@ export function RAGSearch() {
       setResults([]);
     } finally {
       setIsSearching(false);
+      setHasSearched(true);
     }
   };
 
@@ -193,10 +196,29 @@ export function RAGSearch() {
         <div style={styles.resultsPanel}>
           {results.length > 0 ? (
             <div>
+              {/* Generated answer: the same for every context, so show it first */}
+              <div style={styles.detailsCard}>
+                <h3 style={styles.detailsTitle}>
+                  Generated Answer (from all contexts)
+                </h3>
+                <MarkdownText
+                  text={results[0].answer}
+                  style={styles.detailsText}
+                />
+                {selectedResult && (
+                  <div style={styles.detailsMeta}>
+                    <span>
+                      🎯 {selectedResult.source} relevance:{" "}
+                      {Math.round(selectedResult.relevance * 100)}%
+                    </span>
+                  </div>
+                )}
+              </div>
+
               <h2 style={styles.resultsTitle}>Contexts ({results.length})</h2>
               <p style={styles.contextInfo}>
-                Click on any context to see the full answer generated from all
-                contexts
+                The passages the answer was generated from. Click one to see its
+                relevance
               </p>
               <div style={styles.resultsList}>
                 {results.map((result, index) => (
@@ -222,28 +244,14 @@ export function RAGSearch() {
                 ))}
               </div>
 
-              {/* Selected Result Details */}
-              {selectedResult && (
-                <div style={styles.detailsCard}>
-                  <h3 style={styles.detailsTitle}>
-                    Generated Answer (from all contexts)
-                  </h3>
-                  <p style={styles.detailsText}>{selectedResult.answer}</p>
-                  <div style={styles.detailsMeta}>
-                    <span>✨ Generated using all retrieved contexts</span>
-                    <span>
-                      🎯 Relevance: {Math.round(selectedResult.relevance * 100)}
-                      %
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
           ) : (
             <div style={styles.noResults}>
               <p style={styles.noResultsIcon}>📚</p>
               <p style={styles.noResultsText}>
-                {query
+                {isSearching
+                  ? "Searching the document..."
+                  : hasSearched
                   ? "No results found. Try a different query."
                   : "Enter a question to search your documents"}
               </p>
@@ -475,6 +483,7 @@ const styles = {
     borderRadius: "12px",
     borderLeft: "4px solid #667eea",
     border: "1px solid rgba(102, 126, 234, 0.3)",
+    marginBottom: "24px",
   },
   detailsTitle: {
     fontSize: "15px",

@@ -5,13 +5,12 @@ import { motion } from "framer-motion";
 import {
   FiFolder,
   FiCheckCircle,
-  FiDollarSign,
+  FiBriefcase,
   FiClock,
   FiCalendar,
   FiActivity,
 } from "react-icons/fi";
 import { BsGraphUp, BsLightning, BsBell, BsStars } from "react-icons/bs";
-import { mockReminders, mockActivityLog, mockCases } from "../mockData";
 import { fetchCases } from "../features/casesSlice";
 
 export function LawyerDashboard() {
@@ -29,17 +28,42 @@ export function LawyerDashboard() {
       ? cases.filter((c) => (c.clientId?._id || c.clientId) === currentUserId)
       : cases.filter((c) => (c.lawyerId?._id || c.lawyerId) === currentUserId);
 
-  const upcomingReminders = mockReminders
-    .filter((r) => !r.completed)
-    .slice(0, 5);
-  const recentActivity = mockActivityLog.slice(0, 8);
+  const formatDate = (d) =>
+    new Date(d).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+    });
+  const upcomingReminders = myCases
+    .filter((c) => c.status !== "Closed")
+    .flatMap((c) =>
+      (c.deadlines || []).map((d, i) => ({
+        id: `${c._id}-${i}`,
+        title: c.title,
+        at: new Date(d),
+        date: formatDate(d),
+        type: "deadline",
+        priority: c.priority || "medium",
+      }))
+    )
+    .filter((r) => r.at >= new Date())
+    .sort((a, b) => a.at - b.at);
+  const recentActivity = [...myCases]
+    .filter((c) => c.createdAt)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .map((c) => ({
+      id: c._id,
+      action: "Case opened",
+      detail: c.title,
+      user: c.clientId?.fullName || "Client",
+      timestamp: c.createdAt,
+    }));
 
   const stats = {
     activeCases: myCases.filter((c) => c.status !== "Closed").length,
     closedCases: myCases.filter((c) => c.status === "Closed").length,
-    totalAmount:
-      myCases.length * (2500 + Math.floor(Math.random() * 201) - 100),
-    pendingDeadlines: myCases.filter((c) => c.status !== "Closed").length,
+    totalCases: myCases.length,
+    pendingDeadlines: upcomingReminders.length,
   };
 
   const statsData = [
@@ -60,9 +84,9 @@ export function LawyerDashboard() {
         "linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(52, 211, 153, 0.2) 100%)",
     },
     {
-      icon: <FiDollarSign size={28} />,
-      value: `$${stats.totalAmount.toLocaleString()}`,
-      label: "Total Value",
+      icon: <FiBriefcase size={28} />,
+      value: stats.totalCases,
+      label: "Total Cases",
       color: "#f59e0b",
       bgGradient:
         "linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(251, 191, 36, 0.2) 100%)",
@@ -112,11 +136,12 @@ export function LawyerDashboard() {
                 <div>
                   <h1 style={styles.welcomeTitle}>
                     Welcome back,{" "}
-                    {currentUser?.name?.split(" ")[1] || "Counselor"}!
+                    {currentUser?.fullName?.split(" ")[0] || "Counselor"}!
                     <BsStars style={{ marginLeft: "12px", color: "#fbbf24" }} />
                   </h1>
                   <p style={styles.welcomeSubtitle}>
-                    {currentUser?.specialization} • Here's your daily overview
+                    {currentUser?.bio ? `${currentUser.bio} • ` : ""}Here's your
+                    daily overview
                   </p>
                 </div>
                 <div style={styles.dateDisplay}>
@@ -178,7 +203,7 @@ export function LawyerDashboard() {
                 <Card.Header style={styles.sectionHeader}>
                   <div className="d-flex align-items-center">
                     <BsGraphUp className="me-2" size={20} />
-                    <span>My Active Cases</span>
+                    <span>My Cases</span>
                   </div>
                   <Badge style={styles.headerBadge}>
                     {myCases.length} Total
@@ -187,10 +212,6 @@ export function LawyerDashboard() {
                 <Card.Body style={{ padding: "20px" }}>
                   <Row>
                     {myCases.slice(0, 4).map((c, index) => {
-                      const caseProgress = c.progress || 25;
-                      const caseAmount =
-                        c.amount || Math.floor(Math.random() * 5000) + 2000;
-
                       return (
                         <Col md={6} key={c._id || c.id} className="mb-3">
                           <motion.div
@@ -216,27 +237,12 @@ export function LawyerDashboard() {
                               <p style={styles.caseClient}>
                                 {c.clientId?.fullName || c.client}
                               </p>
-                              <div style={styles.progressSection}>
-                                <div style={styles.progressInfo}>
-                                  <span>Progress</span>
-                                  <span style={styles.progressPercent}>
-                                    {caseProgress}%
-                                  </span>
-                                </div>
-                                <ProgressBar
-                                  now={caseProgress}
-                                  style={styles.progressBar}
-                                  variant="info"
-                                />
-                              </div>
                               <div style={styles.caseFooter}>
                                 <span>
                                   <FiCalendar size={12} />{" "}
-                                  {c.nextHearing || "No hearing"}
+                                  Opened {formatDate(c.createdAt)}
                                 </span>
-                                <span style={styles.caseAmount}>
-                                  ${caseAmount.toLocaleString()}
-                                </span>
+                                <span>{c.caseType}</span>
                               </div>
                             </div>
                           </motion.div>
@@ -266,7 +272,10 @@ export function LawyerDashboard() {
                   </div>
                 </Card.Header>
                 <Card.Body style={{ padding: "16px" }}>
-                  {upcomingReminders.map((r, index) => (
+                  {upcomingReminders.length === 0 && (
+                    <div style={styles.reminderDate}>No upcoming deadlines</div>
+                  )}
+                  {upcomingReminders.slice(0, 5).map((r, index) => (
                     <motion.div
                       key={r.id}
                       whileHover={{ x: 5 }}
